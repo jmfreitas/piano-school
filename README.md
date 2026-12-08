@@ -99,7 +99,7 @@ Os formatos MusicXML, ABC e MIDI guardam a duração das notas, as pausas e a oi
 - **Android (telemóvel/tablet):** instala-se a partir do Chrome ("Adicionar ao ecrã principal") e abre em ecrã inteiro como uma app normal. Se um dia fizer sentido, pode ir para a Play Store embrulhada como TWA, sem reescrever nada.
 - **Windows (Surface, ecrã tátil):** instala-se a partir do Edge ou do Chrome como app, com janela própria, ícone no menu Iniciar e suporte de toque.
 - **Offline:** service worker e músicas guardadas localmente (IndexedDB).
-- **Fase 3:** o microfone funciona via Web Audio (`getUserMedia` + deteção de frequência YIN/MPM, ex.: biblioteca `pitchy`). A ligação MIDI ao piano funciona via Web MIDI, suportado no Chrome e no Edge, em Android e Windows.
+- **Fase 3:** o microfone funciona via Web Audio (`getUserMedia` + deteção de frequência MPM, implementada no projeto, sem bibliotecas). A ligação MIDI ao piano funciona via Web MIDI, suportado no Chrome e no Edge, em Android e Windows.
 - **Distribuição:** alojamento gratuito no GitHub Pages; cada `git push` publica uma nova versão.
 - **Stack:** TypeScript sem framework, compilado com `tsc` para módulos ES que o browser carrega diretamente. Não há bundler nem dependências em tempo de execução: a única dependência de desenvolvimento é o `typescript`.
 
@@ -150,6 +150,8 @@ src/
   library.ts          ← músicas incluídas
   settings.ts         ← opções (guardadas no dispositivo)
   favorites.ts        ← músicas favoritas (guardadas no dispositivo)
+  pitch.ts            ← deteção da nota (algoritmo MPM), sem dependências do browser
+  listen.ts           ← microfone → nota ouvida
   views/home.ts       ← lista de músicas e opções
   views/play.ts       ← ecrã de tocar e teclado
 tests/                ← testes (node --test)
@@ -177,7 +179,7 @@ scripts/serve.mjs     ← servidor local sem dependências
 - [ ] Exportar/partilhar músicas
 
 ### Fase 3 — Ouvir e acompanhar
-- [ ] Reconhecimento da nota tocada pelo microfone (YIN/MPM, no dispositivo)
+- [x] Reconhecimento da nota tocada pelo microfone (MPM, no dispositivo): botão 🎤 na barra; a tecla ouvida fica assinalada no teclado (verde se for uma nota da parte atual) *(experimental)*
 - [ ] Deteção de novo ataque, para notas repetidas (ex.: Dó-Dó)
 - [ ] A app só avança quando a nota certa é tocada; nota atual destacada
 - [ ] Modo fácil (aceita qualquer oitava) e modo normal

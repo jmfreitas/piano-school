@@ -293,3 +293,42 @@ svg { display: block; }
 }
 .empty p { margin: 0 0 12px; }
 .empty svg { display: inline-block; width: 22px; height: 22px; vertical-align: -4px; color: #8A8F9C; }
+
+/* ---------- Listening (microphone) ---------- */
+
+.mic-btn {
+  height: 48px; min-width: 48px; padding: 0 12px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 16px; border: 2px solid var(--line); background: #fff; color: var(--muted);
+  font-size: 18px; font-weight: 900; cursor: pointer; touch-action: manipulation;
+}
+.mic-btn svg { width: 24px; height: 24px; }
+.mic-btn.on { background: var(--green-bg); border-color: var(--green); color: var(--green-ink); }
+.mic-btn:not(.on) .mic-note { display: none; }
+.mic-note { min-width: 2.2em; text-align: left; }
+@media (orientation: landscape) {
+  .mic-btn { order: 2; }
+  .bar-fav { order: 3; }
+}
+
+/* The key being heard: a ring and a dot. Green when it is one of this part's notes. */
+.wkey, .bkey { --heard: #0A549E; }
+.wkey { position: relative; }
+.heard.in-part { --heard: var(--green); }
+.wkey.heard { box-shadow: inset 0 0 0 4px var(--heard); }
+.wkey.heard::after, .bkey.heard::after {
+  content: ''; position: absolute; left: 50%; transform: translateX(-50%);
+  width: clamp(10px, 55cqw, 26px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--heard); box-shadow: 0 0 0 3px #fff;
+}
+.wkey.heard::after { top: 64%; }
+.bkey.heard { box-shadow: 0 0 0 3px var(--heard); }
+.bkey.heard::after { bottom: 10%; width: 60%; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 10; max-width: min(520px, calc(100vw - 32px));
+  transform: translate(-50%, 140%); opacity: 0; transition: transform 0.25s, opacity 0.25s;
+  padding: 14px 20px; border-radius: 18px; background: var(--text); color: #fff;
+  font-size: 17px; font-weight: 700; text-align: center; pointer-events: none;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }

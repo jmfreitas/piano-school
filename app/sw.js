@@ -3,7 +3,7 @@
  * - Google Fonts: cache first.
  * Bump CACHE when the caching strategy changes.
  */
-const CACHE = 'piano-school-v2';
+const CACHE = 'piano-school-v3';
 const CORE = [
   './',
   './index.html',
@@ -17,6 +17,8 @@ const CORE = [
   './js/notes.js',
   './js/settings.js',
   './js/favorites.js',
+  './js/pitch.js',
+  './js/listen.js',
   './js/dom.js',
   './js/views/home.js',
   './js/views/play.js',

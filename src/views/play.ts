@@ -1,9 +1,10 @@
-import { HOME_OCTAVE, LETTERS, NOTE_INFO, toMidi } from '../notes.js';
+import { HOME_OCTAVE, LETTERS, NOTE_INFO, fromMidi, toMidi } from '../notes.js';
 import { type Item, type Note, type Song, letterLabel, octaveRange } from '../song.js';
 import type { Settings } from '../settings.js';
 import { ICONS, esc } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
 import { favButton } from './home.js';
+import { ListenError, PianoListener, listenPreferred, setListenPreferred } from '../listen.js';
 
 const NEUTRAL = { bg: '#FFFFFF', ink: '#1F2430' };
 
@@ -24,6 +25,34 @@ interface PlayNav {
 export function mountPlay(root: HTMLElement, song: Song, settings: Settings, nav: PlayNav): () => void {
   const total = song.parts.length;
   let part = 0; // `total` means "finished"
+  let heard: number | null = null;
+
+  const listener = new PianoListener((midi) => {
+    heard = midi;
+    showHeard(root, heard, currentNotes());
+  });
+  const currentNotes = () => new Set(part < total ? song.parts[part]!.filter((i): i is Note => i.kind === 'note').map((n) => n.midi) : []);
+
+  async function startListening(): Promise<void> {
+    try {
+      await listener.start();
+      setListenPreferred(true);
+    } catch (err) {
+      setListenPreferred(false);
+      toast(err instanceof ListenError ? err.message : 'Não consegui ligar o microfone.');
+    }
+    render();
+  }
+
+  function toggleListening(): void {
+    if (listener.active) {
+      listener.stop();
+      setListenPreferred(false);
+      render();
+    } else {
+      void startListening();
+    }
+  }
 
   const go = (next: number) => {
     part = Math.max(0, Math.min(total, next));
@@ -36,15 +65,18 @@ export function mountPlay(root: HTMLElement, song: Song, settings: Settings, nav
     next: () => go(part + 1),
     restart: () => go(0),
     fav: () => { toggleFavorite(song.id); render(); },
+    listen: () => toggleListening(),
   };
 
   function render(): void {
     const focused = (document.activeElement as HTMLElement | null)?.dataset?.action;
-    root.innerHTML = view(song, part, settings);
+    root.innerHTML = view(song, part, settings, listener.active);
+    showHeard(root, heard, currentNotes());
     if (focused) root.querySelector<HTMLElement>(`[data-action="${focused}"]:not(:disabled)`)?.focus();
   }
 
   const onClick = (event: MouseEvent) => {
+    listener.resume();
     const target = (event.target as HTMLElement).closest<HTMLElement>('[data-action]');
     const action = target?.dataset.action;
     if (action && actions[action] && !(target as HTMLButtonElement).disabled) actions[action]();
@@ -72,15 +104,17 @@ export function mountPlay(root: HTMLElement, song: Song, settings: Settings, nav
   root.addEventListener('click', onClick);
   window.addEventListener('keydown', onKey);
   render();
+  if (listenPreferred()) void startListening();
 
   return () => {
     root.removeEventListener('click', onClick);
     window.removeEventListener('keydown', onKey);
     wakeLock.release();
+    listener.stop();
   };
 }
 
-function view(song: Song, part: number, s: Settings): string {
+function view(song: Song, part: number, s: Settings, listening: boolean): string {
   const total = song.parts.length;
   const done = part >= total;
   const items = done ? [] : song.parts[part]!;
@@ -96,6 +130,9 @@ function view(song: Song, part: number, s: Settings): string {
         <h1 class="song-title">${esc(song.title)}</h1>
         <div class="part-label">${esc(label)}</div>
       </div>
+      <button class="mic-btn${listening ? ' on' : ''}" data-action="listen" aria-pressed="${listening}" aria-label="Ouvir o piano">
+        ${listening ? ICONS.mic : ICONS.micOff}<span class="mic-note" aria-live="off"></span>
+      </button>
       ${favButton(song.id, isFavorite(song.id), 'bar-fav')}
       <div class="progress" role="progressbar" aria-label="Progresso na música" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">
         <div style="width:${progress}%"></div>
@@ -192,7 +229,7 @@ function keyboard(song: Song, items: Item[], s: Settings): string {
       const arrow = on && o !== HOME_OCTAVE ? (o > HOME_OCTAVE ? ICONS.up : ICONS.down) : '';
       const label = `Tecla ${NOTE_INFO[letter].name} (${letter}${o})${home ? ', Dó central' : ''}${on ? ', usada agora' : ''}`;
       whiteKeys += `
-        <div class="wkey${on ? ' lit' : ''}" style="--bg:${c.bg};--nink:${c.ink}" role="img" aria-label="${esc(label)}">
+        <div class="wkey${on ? ' lit' : ''}" data-midi="${midi}" style="--bg:${c.bg};--nink:${c.ink}" role="img" aria-label="${esc(label)}">
           ${home ? `<span class="key-star">${ICONS.star}</span>` : ''}
           ${arrow ? `<span class="key-arrow">${arrow}</span>` : ''}
           <span class="key-letter">${letter}</span>
@@ -206,7 +243,7 @@ function keyboard(song: Song, items: Item[], s: Settings): string {
         const width = (BLACK_WIDTH / whites) * 100;
         const left = ((index + 1) / whites) * 100 - width / 2;
         const bc = s.showColors ? NOTE_INFO[letter] : { bg: '#E9E6DF', ink: '#1F2430' };
-        blackKeys += `<div class="bkey${bOn ? ' lit' : ''}" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%;--bg:${bc.bg};--nink:${bc.ink}" aria-hidden="true"></div>`;
+        blackKeys += `<div class="bkey${bOn ? ' lit' : ''}" data-midi="${bMidi}" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%;--bg:${bc.bg};--nink:${bc.ink}" aria-hidden="true"></div>`;
       }
     });
   }
@@ -235,4 +272,33 @@ function keepScreenOn(): { release(): void } {
       sentinel?.release().catch(() => {});
     },
   };
+}
+
+/** Mark the key being heard on the reference keyboard and show its name by the microphone button. */
+function showHeard(root: HTMLElement, midi: number | null, partNotes: Set<number>): void {
+  root.querySelectorAll('.heard').forEach((el) => el.classList.remove('heard', 'in-part'));
+  const label = root.querySelector<HTMLElement>('.mic-note');
+  if (midi === null) {
+    if (label) label.textContent = '';
+    return;
+  }
+  const key = root.querySelector<HTMLElement>(`[data-midi="${midi}"]`);
+  key?.classList.add('heard');
+  if (partNotes.has(midi)) key?.classList.add('in-part');
+  if (label) label.textContent = noteName(fromMidi(midi));
+}
+
+let toastTimer: number | undefined;
+function toast(message: string): void {
+  let el = document.querySelector<HTMLElement>('.toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    document.body.append(el);
+  }
+  el.textContent = message;
+  el.classList.add('show');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => el!.classList.remove('show'), 5000);
 }
