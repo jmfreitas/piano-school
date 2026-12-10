@@ -1,0 +1,11 @@
+titulo: Jingle Bells
+ordem: 6
+tom: C
+E4:Jin- E4:gle E4:bells . E4:jin- E4:gle E4:bells
+E4:jin- G4:gle C4:all D4:the E4:way
+F4:Oh F4:what F4:fun F4:it F4:is E4:to E4:ride
+E4:in E4:a D4:one D4:horse E4:o- D4:pen G4:sleigh
+E4:Jin- E4:gle E4:bells . E4:jin- E4:gle E4:bells
+E4:jin- G4:gle C4:all D4:the E4:way
+F4:Oh F4:what F4:fun F4:it F4:is E4:to E4:ride
+E4:in E4:a G4:one G4:horse F4:o- D4:pen C4:sleigh

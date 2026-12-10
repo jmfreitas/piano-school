@@ -1,4 +1,5 @@
 node_modules/
 app/js/
+app/songs/library.json
 *.log
 .DS_Store

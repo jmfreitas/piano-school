@@ -1,0 +1,7 @@
+titulo: Mary Had a Little Lamb
+ordem: 2
+tom: C
+E4:Ma- D4:ry C4:had D4:a E4:lit- E4:tle E4:lamb
+D4:lit- D4:tle D4:lamb . E4:lit- G4:tle G4:lamb
+E4:Ma- D4:ry C4:had D4:a E4:lit- E4:tle E4:lamb E4:its
+D4:fleece D4:was E4:white D4:as C4:snow

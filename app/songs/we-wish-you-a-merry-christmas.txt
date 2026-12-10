@@ -1,0 +1,7 @@
+titulo: We Wish You a Merry Christmas
+ordem: 8
+tom: C
+G3:We C4:wish C4:you . D4:a C4:mer- B3:ry A3:Christ- A3:mas
+A3:We D4:wish D4:you . E4:a D4:mer- C4:ry B3:Christ- G3:mas
+G3:We E4:wish E4:you . F4:a E4:mer- D4:ry C4:Christ- A3:mas
+G3:And G3:a . A3:hap- D4:py B3:New . C4:Year

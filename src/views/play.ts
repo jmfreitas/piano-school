@@ -1,9 +1,10 @@
 import { HOME_OCTAVE, LETTERS, NOTE_INFO, fromMidi, toMidi } from '../notes.js';
 import { type Item, type Note, type Song, letterLabel, octaveRange } from '../song.js';
 import type { Settings } from '../settings.js';
-import { ICONS, esc } from '../dom.js';
+import { ICONS, esc, toast } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
 import { favButton } from './home.js';
+import { DRAFT_PREFIX, idPath } from '../catalog.js';
 import { ListenError, PianoListener, listenPreferred, setListenPreferred } from '../listen.js';
 
 const NEUTRAL = { bg: '#FFFFFF', ink: '#1F2430' };
@@ -134,6 +135,7 @@ function view(song: Song, part: number, s: Settings, listening: boolean): string
         ${listening ? ICONS.mic : ICONS.micOff}<span class="mic-note" aria-live="off"></span>
       </button>
       ${favButton(song.id, isFavorite(song.id), 'bar-fav')}
+      ${song.id.startsWith(DRAFT_PREFIX) ? `<a class="icon-btn bar-edit" href="#/editar/${idPath(song.id)}" aria-label="Editar rascunho">${ICONS.edit}</a>` : ''}
       <div class="progress" role="progressbar" aria-label="Progresso na música" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">
         <div style="width:${progress}%"></div>
       </div>
@@ -286,19 +288,4 @@ function showHeard(root: HTMLElement, midi: number | null, partNotes: Set<number
   key?.classList.add('heard');
   if (partNotes.has(midi)) key?.classList.add('in-part');
   if (label) label.textContent = noteName(fromMidi(midi));
-}
-
-let toastTimer: number | undefined;
-function toast(message: string): void {
-  let el = document.querySelector<HTMLElement>('.toast');
-  if (!el) {
-    el = document.createElement('div');
-    el.className = 'toast';
-    el.setAttribute('role', 'status');
-    document.body.append(el);
-  }
-  el.textContent = message;
-  el.classList.add('show');
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => el!.classList.remove('show'), 5000);
 }

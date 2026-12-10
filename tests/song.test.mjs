@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseSong, SongParseError, octaveRange, letterLabel } from '../app/js/song.js';
-import { LIBRARY } from '../app/js/library.js';
+import { readFileSync } from 'node:fs';
 
 test('parses header, parts, rests and octaves', () => {
   const song = parseSong(`
@@ -41,10 +41,22 @@ test('octave range includes the home octave', () => {
   assert.deepEqual(octaveRange(song, 4), [3, 4]);
 });
 
-test('built-in library parses', () => {
-  assert.ok(LIBRARY.length >= 5);
-  for (const song of LIBRARY) {
-    assert.ok(song.title, song.id);
-    assert.ok(song.parts.length > 0, song.id);
+test('published songs (app/songs/library.json) parse', () => {
+  const library = JSON.parse(readFileSync(new URL('../app/songs/library.json', import.meta.url), 'utf8'));
+  assert.ok(library.length >= 8);
+  for (const { id, text } of library) {
+    const song = parseSong(text, id);
+    assert.ok(song.title, id);
+    assert.ok(song.parts.length > 0, id);
   }
+  assert.equal(library[0].id, 'hot-cross-buns', 'ordem: puts the easiest song first');
+});
+
+test('ordem header and slugify', async () => {
+  const { slugify, sameText } = await import('../app/js/song.js');
+  assert.equal(parseSong('titulo: X\nordem: 3\nC4').order, 3);
+  assert.equal(parseSong('C4').order, 999);
+  assert.equal(slugify('Frère Jacques!'), 'frere-jacques');
+  assert.equal(slugify('Ó Malhão, Malhão'), 'o-malhao-malhao');
+  assert.ok(sameText('a\r\nb  \n', 'a\nb'));
 });

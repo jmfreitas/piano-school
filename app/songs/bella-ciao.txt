@@ -1,0 +1,11 @@
+titulo: Bella Ciao
+ordem: 7
+tom: Lá menor
+autor: Popular italiana
+E4 A4 B4 C5 A4
+E4 A4 B4 C5 A4
+E4 A4 B4 C5 . B4 A4 E4
+B4 A4 E4 . E4 E4 E4
+D5 E5 F5 D5
+F5 E5 D5 E5 C5
+D5 C5 B4 E4 B4 C5 A4

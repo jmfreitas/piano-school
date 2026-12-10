@@ -1,0 +1,9 @@
+titulo: Twinkle, Twinkle, Little Star
+ordem: 3
+tom: C
+C4:Twin- C4:kle G4:twin- G4:kle A4:lit- A4:tle G4:star
+F4:How F4:I E4:won- E4:der D4:what D4:you C4:are
+G4:Up G4:a- F4:bove F4:the E4:world E4:so D4:high
+G4:Like G4:a F4:dia- F4:mond E4:in E4:the D4:sky
+C4:Twin- C4:kle G4:twin- G4:kle A4:lit- A4:tle G4:star
+F4:How F4:I E4:won- E4:der D4:what D4:you C4:are

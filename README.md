@@ -68,7 +68,7 @@ Mockups interativos aprovados (vertical e horizontal): <https://claude.ai/artifa
 
 ## Formato das músicas
 
-Na fase 1 as músicas vêm incluídas na app. Na fase 2 (editor de músicas) podem ser escritas à mão neste formato de texto simples, ou importadas (ver Roadmap).
+Cada música é um ficheiro de texto em `app/songs/<nome>.txt`, neste formato. O nome do ficheiro só pode ter letras minúsculas, números e hífenes (ex.: `bailinho-da-madeira.txt`).
 
 ```text
 titulo: We Wish You a Merry Christmas
@@ -87,6 +87,15 @@ Regras:
 - **`:sílaba`** (opcional): a sílaba da letra da música para essa nota. Um hífen no fim (`mer-`) indica que a palavra continua na nota seguinte.
 - **`.`**: pausa entre duas notas.
 - **`//`**: comentário até ao fim da linha.
+- **`ordem:`** (opcional, no cabeçalho): número que define a posição na lista; sem ele, a música aparece no fim, por ordem alfabética.
+
+### Biblioteca partilhada, rascunhos e links
+
+- **Biblioteca (todos os dispositivos):** os ficheiros em `app/songs/`. Em cada publicação, `scripts/build-songs.mjs` valida todas as músicas (uma música com erros faz falhar a publicação, por isso nunca chega à app) e junta-as em `app/songs/library.json`, que a app carrega ao arrancar.
+- **Rascunhos (só neste dispositivo):** no **editor** (botão **+** na lista, ou ✏️ numa música) escreve-se no formato acima, com pré-visualização ao lado e o erro assinalado com o número da linha. Cada alteração válida fica logo guardada como rascunho, que aparece na lista em "Só neste dispositivo". Alterar uma música publicada cria um rascunho com o mesmo nome de ficheiro.
+- **Partilhar link:** a música inteira vai dentro do link (comprimida), por isso não é preciso nenhum servidor. Quem o abre vê a música e pode guardá-la como rascunho no seu dispositivo.
+- **Publicar para todos:** abre a página do GitHub para criar `app/songs/<nome>.txt` já preenchido; basta confirmar o commit (é preciso ter sessão iniciada com acesso ao repositório). Para uma música que já existe, abre a página de edição desse ficheiro e copia o texto novo para colar. A app nunca guarda passwords nem tokens do GitHub. Depois da publicação, o rascunho igual desaparece sozinho.
+- **Também à mão:** criar ou editar um `.txt` em `app/songs/`, fazer commit e push.
 
 Os formatos MusicXML, ABC e MIDI guardam a duração das notas, as pausas e a oitava, e o MusicXML e o ABC guardam também a letra. Na importação, a app converte-os para este modelo, e as pausas e as setas de oitava aparecem automaticamente.
 
@@ -119,9 +128,10 @@ Requisitos: [Node.js](https://nodejs.org) 20 ou mais recente.
 
 ```bash
 npm install      # instala o TypeScript (única dependência)
-npm start        # compila e abre em http://localhost:5173
-npm run watch    # recompila a cada alteração (noutro terminal: npm run serve)
-npm test         # compila e corre os testes do leitor de músicas
+npm start        # compila, valida as músicas e abre em http://localhost:5173
+npm run watch    # recompila o código a cada alteração (noutro terminal: npm run serve)
+npm run songs    # valida as músicas e gera app/songs/library.json (depois de mudar um .txt)
+npm test         # compila, valida as músicas e corre os testes
 ```
 
 Para experimentar no telemóvel ou tablet na mesma rede: `npm run build && node scripts/serve.mjs --host` e abre `http://<ip-do-pc>:5173`. A instalação como app e o modo offline só funcionam em `https` ou `localhost`, por isso para isso usa a versão publicada.
@@ -144,18 +154,27 @@ Para experimentar no telemóvel ou tablet na mesma rede: `npm run build && node 
 app/                  ← o que é publicado
   index.html, styles.css, manifest.webmanifest, sw.js, icons/
   js/                 ← gerado pelo tsc (não vai para o git)
+  songs/*.txt         ← as músicas da biblioteca
+  songs/library.json  ← gerado por scripts/build-songs.mjs (não vai para o git)
 src/
   notes.ts            ← nomes, cores e oitavas das notas
   song.ts             ← leitor do formato de texto das músicas
-  library.ts          ← músicas incluídas
+  catalog.ts          ← biblioteca publicada + rascunhos
+  drafts.ts           ← rascunhos (guardados no dispositivo)
+  share.ts            ← música ↔ link de partilha
+  repo.ts             ← links do GitHub para publicar
   settings.ts         ← opções (guardadas no dispositivo)
   favorites.ts        ← músicas favoritas (guardadas no dispositivo)
   pitch.ts            ← deteção da nota (algoritmo MPM), sem dependências do browser
   listen.ts           ← microfone → nota ouvida
   views/home.ts       ← lista de músicas e opções
   views/play.ts       ← ecrã de tocar e teclado
+  views/editor.ts     ← editor de músicas
+  views/import.ts     ← música recebida por link
+  views/preview.ts    ← pré-visualização compacta
 tests/                ← testes (node --test)
 scripts/serve.mjs     ← servidor local sem dependências
+scripts/build-songs.mjs ← valida as músicas e gera library.json
 ```
 
 ---
@@ -174,9 +193,11 @@ scripts/serve.mjs     ← servidor local sem dependências
 - [x] Músicas favoritas: ⭐ no cartão e no ecrã de tocar, filtro "Favoritas" na lista
 
 ### Fase 2 — Editor de músicas
-- [ ] Editor manual no formato de texto acima, com pré-visualização
+- [x] Músicas como ficheiros em `app/songs/`, validadas em cada publicação
+- [x] Editor no formato de texto, com pré-visualização e erros por linha; rascunhos guardados no dispositivo
+- [x] Partilhar uma música por link (sem servidor) e abrir o link noutro dispositivo
+- [x] Publicar para todos: página do GitHub já preenchida, sem tokens na app
 - [ ] Importação de MusicXML, ABC e MIDI (pausas, oitavas e letra automáticas)
-- [ ] Exportar/partilhar músicas
 
 ### Fase 3 — Ouvir e acompanhar
 - [x] Reconhecimento da nota tocada pelo microfone (MPM, no dispositivo): botão 🎤 na barra; a tecla ouvida fica assinalada no teclado (verde se for uma nota da parte atual) *(experimental)*

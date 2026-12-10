@@ -1,0 +1,8 @@
+titulo: Frère Jacques
+ordem: 4
+tom: C
+C4:Frè- D4:re E4:Jac- C4:ques . C4:frè- D4:re E4:Jac- C4:ques
+E4:dor- F4:mez G4:vous . E4:dor- F4:mez G4:vous
+G4:Son- A4:nez G4:les F4:ma- E4:ti- C4:nes
+G4:son- A4:nez G4:les F4:ma- E4:ti- C4:nes
+C4:Ding G3:daing C4:dong . C4:ding G3:daing C4:dong

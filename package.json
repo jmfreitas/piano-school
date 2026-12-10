@@ -1,16 +1,17 @@
 {
   "name": "piano-school",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "PWA para ajudar crianças a dar os primeiros passos no piano",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/build-songs.mjs",
     "watch": "tsc --watch",
+    "songs": "node scripts/build-songs.mjs",
     "serve": "node scripts/serve.mjs",
-    "start": "tsc && node scripts/serve.mjs",
-    "test": "tsc && node --test tests/*.test.mjs"
+    "start": "npm run build && node scripts/serve.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.0"

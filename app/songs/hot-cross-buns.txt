@@ -1,0 +1,6 @@
+titulo: Hot Cross Buns
+ordem: 1
+tom: C
+E4:Hot D4:cross C4:buns . E4:hot D4:cross C4:buns
+C4:One C4:a C4:pen- C4:ny . D4:two D4:a D4:pen- D4:ny
+E4:hot D4:cross C4:buns

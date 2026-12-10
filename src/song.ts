@@ -9,7 +9,8 @@ import { type Letter, fromMidi, toMidi } from './notes.js';
  *   G3:We C4:wish C4:you . D4:a C4:mer- B3:ry A3:Christ- A3:mas
  *   ...
  *
- * - Header lines `titulo:`, `tom:`, `autor:` (case-insensitive).
+ * - Header lines `titulo:`, `tom:`, `autor:`, `ordem:` (case-insensitive).
+ *   `ordem:` is a number that sets the position in the song list.
  * - Every other non-empty line is one part (one screen).
  * - Note token: letter A–G, optional `#` or `b`, optional octave (default 4),
  *   optional `:syllable`. A trailing `-` in the syllable joins it to the next.
@@ -37,6 +38,8 @@ export interface Song {
   title: string;
   key: string;
   author: string;
+  /** Position in the song list (lower first). */
+  order: number;
   parts: Item[][];
 }
 
@@ -47,11 +50,11 @@ export class SongParseError extends Error {
   }
 }
 
-const HEADER = /^(titulo|título|tom|autor)\s*:\s*(.*)$/i;
+const HEADER = /^(titulo|título|tom|autor|ordem)\s*:\s*(.*)$/i;
 const NOTE = /^([A-Ga-g])([#b]?)(-?\d)?(?::(.*))?$/;
 
 export function parseSong(text: string, id = ''): Song {
-  const song: Song = { id, title: '', key: '', author: '', parts: [] };
+  const song: Song = { id, title: '', key: '', author: '', order: 999, parts: [] };
 
   text.split(/\r?\n/).forEach((rawLine, index) => {
     const lineNo = index + 1;
@@ -64,6 +67,11 @@ export function parseSong(text: string, id = ''): Song {
       const value = header[2]!.trim();
       if (field === 'tom') song.key = value;
       else if (field === 'autor') song.author = value;
+      else if (field === 'ordem') {
+        const order = Number(value);
+        if (!Number.isFinite(order)) throw new SongParseError(`ordem inválida "${value}"`, lineNo);
+        song.order = order;
+      }
       else song.title = value;
       return;
     }
@@ -136,4 +144,18 @@ export function octaveRange(song: Song, home: number): [number, number] {
 /** Text label of a note, e.g. "C", "F#". */
 export function letterLabel(n: Pick<Note, 'letter' | 'sharp'>): string {
   return n.letter + (n.sharp ? '#' : '');
+}
+
+/** File-name friendly id from a title: "Frère Jacques" → "frere-jacques". */
+export function slugify(title: string): string {
+  return title
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'musica';
+}
+
+/** Compare song texts ignoring line endings and trailing spaces. */
+export function sameText(a: string, b: string): boolean {
+  const norm = (t: string) => t.replace(/\r\n/g, '\n').split('\n').map((l) => l.trimEnd()).join('\n').trim();
+  return norm(a) === norm(b);
 }
