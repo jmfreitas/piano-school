@@ -5,6 +5,7 @@ import { ICONS, esc, toast } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
 import { favButton } from './home.js';
 import { DRAFT_PREFIX, idPath } from '../catalog.js';
+import { NotePlayer, partSteps } from '../synth.js';
 import { ListenError, PianoListener, listenPreferred, setListenPreferred } from '../listen.js';
 
 const NEUTRAL = { bg: '#FFFFFF', ink: '#1F2430' };
@@ -32,6 +33,32 @@ export function mountPlay(root: HTMLElement, song: Song, settings: Settings, nav
     heard = midi;
     showHeard(root, heard, currentNotes());
   });
+  const player = new NotePlayer();
+  let unmuteTimer: number | undefined;
+
+  /** Play the current part, lighting each note and key as it sounds. */
+  function hear(): void {
+    if (player.playing) { player.stop(); return; }
+    if (part >= total) return;
+    playSteps(partSteps(song.parts[part]!));
+  }
+
+  function playSteps(steps: Array<number | null>, cards = true): void {
+    window.clearTimeout(unmuteTimer);
+    listener.muted = true;
+    player.play(steps, {
+      onStep: (i) => {
+        showSounding(root, i, i === null ? null : steps[i] ?? null, cards);
+        if (i === null) {
+          updateHearButton(root, false);
+          // Let the room go quiet before listening again.
+          unmuteTimer = window.setTimeout(() => { listener.muted = false; }, 600);
+        }
+      },
+    });
+    updateHearButton(root, true);
+  }
+
   const currentNotes = () => new Set(part < total ? song.parts[part]!.filter((i): i is Note => i.kind === 'note').map((n) => n.midi) : []);
 
   async function startListening(): Promise<void> {
@@ -56,6 +83,7 @@ export function mountPlay(root: HTMLElement, song: Song, settings: Settings, nav
   }
 
   const go = (next: number) => {
+    player.stop();
     part = Math.max(0, Math.min(total, next));
     render();
   };
@@ -67,6 +95,7 @@ export function mountPlay(root: HTMLElement, song: Song, settings: Settings, nav
     restart: () => go(0),
     fav: () => { toggleFavorite(song.id); render(); },
     listen: () => toggleListening(),
+    hear: () => hear(),
   };
 
   function render(): void {
@@ -80,6 +109,7 @@ export function mountPlay(root: HTMLElement, song: Song, settings: Settings, nav
     listener.resume();
     const target = (event.target as HTMLElement).closest<HTMLElement>('[data-action]');
     const action = target?.dataset.action;
+    if (action === 'key' && target?.dataset.midi) { playSteps([Number(target.dataset.midi)], false); return; }
     if (action && actions[action] && !(target as HTMLButtonElement).disabled) actions[action]();
   };
 
@@ -111,6 +141,8 @@ export function mountPlay(root: HTMLElement, song: Song, settings: Settings, nav
     root.removeEventListener('click', onClick);
     window.removeEventListener('keydown', onKey);
     wakeLock.release();
+    player.stop();
+    window.clearTimeout(unmuteTimer);
     listener.stop();
   };
 }
@@ -153,6 +185,9 @@ function view(song: Song, part: number, s: Settings, listening: boolean): string
       <button class="ctl ctl-prev" data-action="prev" ${part === 0 ? 'disabled' : ''} aria-label="Notas anteriores">
         ${ICONS.prev}<span>Atrás</span>
       </button>
+      <button class="ctl ctl-hear" data-action="hear" ${done ? 'disabled' : ''}>
+        ${ICONS.speaker}<span>Ouvir</span>
+      </button>
       <button class="ctl ctl-restart" data-action="restart" aria-label="Recomeçar a música">
         ${ICONS.restart}<span>Início</span>
       </button>
@@ -177,15 +212,15 @@ function notesRow(items: Item[], s: Settings): string {
   const lyrics = s.showLyrics && items.some((i) => i.kind === 'note' && i.syllable);
   // Vertical layout: 4 cards per row; 5 when that fits the part better (5 notes in one row, long parts in 2 rows).
   const cols = notes === 5 || notes > 8 ? 5 : 4;
-  const cells = items.map((item) => (item.kind === 'rest' ? restCell() : noteCell(item, s))).join('');
+  const cells = items.map((item, i) => (item.kind === 'rest' ? restCell(i) : noteCell(item, s, i))).join('');
   return `<div class="notes${lyrics ? '' : ' no-lyrics'}" style="--n:${notes};--r:${rests};--cols:${cols}">${cells}</div>`;
 }
 
-function restCell(): string {
-  return `<div class="rest" role="img" aria-label="pausa"><span></span></div>`;
+function restCell(step: number): string {
+  return `<div class="rest" data-step="${step}" role="img" aria-label="pausa"><span></span></div>`;
 }
 
-function noteCell(n: Note, s: Settings): string {
+function noteCell(n: Note, s: Settings, step: number): string {
   const c = colors(n, s);
   const dir = n.octave > HOME_OCTAVE ? 'up' : n.octave < HOME_OCTAVE ? 'down' : '';
   const octaveText = dir === 'up' ? ', oitava acima' : dir === 'down' ? ', oitava abaixo' : '';
@@ -193,7 +228,7 @@ function noteCell(n: Note, s: Settings): string {
   const mainClass = s.showLetters ? (n.sharp ? 'tile-main sharp' : 'tile-main') : 'tile-main name';
   return `
     <div class="tile-col">
-      <div class="tile ${dir}" style="--bg:${c.bg};--nink:${c.ink}" role="img" aria-label="${esc(noteName(n) + ' (' + letterLabel(n) + ')' + octaveText)}">
+      <div class="tile ${dir}" data-step="${step}" style="--bg:${c.bg};--nink:${c.ink}" role="img" aria-label="${esc(noteName(n) + ' (' + letterLabel(n) + ')' + octaveText)}">
         ${dir === 'up' ? `<span class="tile-arrow">${ICONS.up}</span>` : ''}
         <span class="${mainClass}">${esc(main)}</span>
         ${s.showLetters ? `<span class="tile-sub">${esc(noteName(n))}</span>` : ''}
@@ -231,12 +266,12 @@ function keyboard(song: Song, items: Item[], s: Settings): string {
       const arrow = on && o !== HOME_OCTAVE ? (o > HOME_OCTAVE ? ICONS.up : ICONS.down) : '';
       const label = `Tecla ${NOTE_INFO[letter].name} (${letter}${o})${home ? ', Dó central' : ''}${on ? ', usada agora' : ''}`;
       whiteKeys += `
-        <div class="wkey${on ? ' lit' : ''}" data-midi="${midi}" style="--bg:${c.bg};--nink:${c.ink}" role="img" aria-label="${esc(label)}">
+        <button type="button" class="wkey${on ? ' lit' : ''}" data-action="key" data-midi="${midi}" style="--bg:${c.bg};--nink:${c.ink}" aria-label="${esc(label)}">
           ${home ? `<span class="key-star">${ICONS.star}</span>` : ''}
           ${arrow ? `<span class="key-arrow">${arrow}</span>` : ''}
           <span class="key-letter">${letter}</span>
           <span class="key-name">${NOTE_INFO[letter].name}</span>
-        </div>`;
+        </button>`;
 
       if (BLACK_AFTER.includes(i)) {
         const index = (o - lo) * 7 + i;
@@ -245,7 +280,7 @@ function keyboard(song: Song, items: Item[], s: Settings): string {
         const width = (BLACK_WIDTH / whites) * 100;
         const left = ((index + 1) / whites) * 100 - width / 2;
         const bc = s.showColors ? NOTE_INFO[letter] : { bg: '#E9E6DF', ink: '#1F2430' };
-        blackKeys += `<div class="bkey${bOn ? ' lit' : ''}" data-midi="${bMidi}" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%;--bg:${bc.bg};--nink:${bc.ink}" aria-hidden="true"></div>`;
+        blackKeys += `<button type="button" class="bkey${bOn ? ' lit' : ''}" data-action="key" data-midi="${bMidi}" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%;--bg:${bc.bg};--nink:${bc.ink}" aria-label="Tecla ${NOTE_INFO[letter].name}# (${letter}#${o})"></button>`;
       }
     });
   }
@@ -288,4 +323,19 @@ function showHeard(root: HTMLElement, midi: number | null, partNotes: Set<number
   key?.classList.add('heard');
   if (partNotes.has(midi)) key?.classList.add('in-part');
   if (label) label.textContent = noteName(fromMidi(midi));
+}
+
+/** Highlight the note card and key that are sounding (null clears). */
+function showSounding(root: HTMLElement, step: number | null, midi: number | null, cards: boolean): void {
+  root.querySelectorAll('.sounding').forEach((el) => el.classList.remove('sounding'));
+  if (step === null) return;
+  if (cards) root.querySelector(`.notes [data-step="${step}"]`)?.classList.add('sounding');
+  if (midi !== null) root.querySelector(`.kbd [data-midi="${midi}"]`)?.classList.add('sounding');
+}
+
+function updateHearButton(root: HTMLElement, playing: boolean): void {
+  const btn = root.querySelector<HTMLButtonElement>('.ctl-hear');
+  if (!btn) return;
+  btn.classList.toggle('on', playing);
+  btn.innerHTML = playing ? `${ICONS.stop}<span>Parar</span>` : `${ICONS.speaker}<span>Ouvir</span>`;
 }

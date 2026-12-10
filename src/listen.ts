@@ -16,6 +16,8 @@ export class PianoListener {
   private timer: number | null = null;
   private readonly stabilizer = new NoteStabilizer(2, 350);
   private last: number | null = null;
+  /** While true, the microphone is ignored (e.g. while the app itself is playing notes). */
+  muted = false;
 
   constructor(private readonly onNote: (midi: number | null) => void) {}
 
@@ -61,7 +63,7 @@ export class PianoListener {
 
     this.timer = window.setInterval(() => {
       analyser.getFloatTimeDomainData(buf);
-      const pitch = detectPitch(buf, ctx.sampleRate);
+      const pitch = this.muted ? null : detectPitch(buf, ctx.sampleRate);
       const note = this.stabilizer.push(pitch ? freqToMidi(pitch.freq) : null, performance.now());
       if (note !== this.last) {
         this.last = note;

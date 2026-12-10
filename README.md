@@ -35,6 +35,7 @@ Pensada para usar no telemóvel ou tablet Android pousado no suporte da pauta do
   - **Seguinte**: o maior, em verde; avança para a parte seguinte. Na última parte diz "Terminar".
   - **Atrás**: volta à parte anterior.
   - **Início**: recomeça a música.
+  - **Ouvir**: a app toca as notas da parte atual (som de piano sintetizado no dispositivo), iluminando cada cartão e tecla. Tocar numa tecla do teclado de referência toca essa nota.
 - No fim da música aparece "Muito bem!" com estrelas.
 - **Duas orientações:**
   - **Vertical:** cartões em grelha, teclado e botões em baixo.
@@ -92,7 +93,7 @@ Regras:
 ### Biblioteca partilhada, rascunhos e links
 
 - **Biblioteca (todos os dispositivos):** os ficheiros em `app/songs/`. Em cada publicação, `scripts/build-songs.mjs` valida todas as músicas (uma música com erros faz falhar a publicação, por isso nunca chega à app) e junta-as em `app/songs/library.json`, que a app carrega ao arrancar.
-- **Rascunhos (só neste dispositivo):** no **editor** (botão **+** na lista, ou ✏️ numa música) escreve-se no formato acima, com pré-visualização ao lado e o erro assinalado com o número da linha. Cada alteração válida fica logo guardada como rascunho, que aparece na lista em "Só neste dispositivo". Alterar uma música publicada cria um rascunho com o mesmo nome de ficheiro.
+- **Rascunhos (só neste dispositivo):** no **editor** (botão **+** na lista, ou ✏️ numa música) escreve-se no formato acima, com pré-visualização ao lado e o erro assinalado com o número da linha. Cada alteração válida fica logo guardada como rascunho, que aparece na lista em "Só neste dispositivo". Alterar uma música publicada cria um rascunho com o mesmo nome de ficheiro. No editor, **Ouvir tudo** toca a música (ou toca-se no número de uma parte para ouvir só essa) e **Ditar do piano** escreve as notas tocadas no piano: cada nota ouvida vai substituindo a anterior no mesmo lugar e só se passa à seguinte com **Próxima nota**.
 - **Partilhar link:** a música inteira vai dentro do link (comprimida), por isso não é preciso nenhum servidor. Quem o abre vê a música e pode guardá-la como rascunho no seu dispositivo.
 - **Publicar para todos:** abre a página do GitHub para criar `app/songs/<nome>.txt` já preenchido; basta confirmar o commit (é preciso ter sessão iniciada com acesso ao repositório). Para uma música que já existe, abre a página de edição desse ficheiro e copia o texto novo para colar. A app nunca guarda passwords nem tokens do GitHub. Depois da publicação, o rascunho igual desaparece sozinho.
 - **Também à mão:** criar ou editar um `.txt` em `app/songs/`, fazer commit e push.
@@ -167,6 +168,7 @@ src/
   favorites.ts        ← músicas favoritas (guardadas no dispositivo)
   pitch.ts            ← deteção da nota (algoritmo MPM), sem dependências do browser
   listen.ts           ← microfone → nota ouvida
+  synth.ts            ← som de piano sintetizado (Web Audio, sem ficheiros)
   views/home.ts       ← lista de músicas e opções
   views/play.ts       ← ecrã de tocar e teclado
   views/editor.ts     ← editor de músicas
@@ -191,12 +193,15 @@ scripts/build-songs.mjs ← valida as músicas e gera library.json
 - [x] Opções de aprendizagem: letras, cores, letra da música
 - [x] Instalável e a funcionar offline (Android + Windows)
 - [x] Músicas favoritas: ⭐ no cartão e no ecrã de tocar, filtro "Favoritas" na lista
+- [x] Ouvir a parte atual (botão Ouvir) e ouvir uma nota ao tocar numa tecla do ecrã
 
 ### Fase 2 — Editor de músicas
 - [x] Músicas como ficheiros em `app/songs/`, validadas em cada publicação
 - [x] Editor no formato de texto, com pré-visualização e erros por linha; rascunhos guardados no dispositivo
 - [x] Partilhar uma música por link (sem servidor) e abrir o link noutro dispositivo
 - [x] Publicar para todos: página do GitHub já preenchida, sem tokens na app
+- [x] Ouvir no editor: a música toda ou uma parte (tocando no número da parte), com a nota a tocar assinalada
+- [x] Ditar do piano: o microfone escreve a nota tocada na posição atual; só avança com **Próxima nota** (ou Espaço/→); botões **Pausa** e **Nova parte**
 - [ ] Importação de MusicXML, ABC e MIDI (pausas, oitavas e letra automáticas)
 
 ### Fase 3 — Ouvir e acompanhar
